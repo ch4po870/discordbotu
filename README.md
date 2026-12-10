@@ -37,4 +37,5 @@ Yerel calisma bilgisayar acikken surer. Bilgisayari kapatinca bot durur. Bunun i
 
 - Bot sessiz ses akisi calar. Bu, ses baglantisinin kararli kalmasi icindir.
 - Ses motoru icin `opusscript`, sifreleme icin `libsodium-wrappers`, sessiz akis icin `ffmpeg-static` kullanilir.
+- Discord artik seste DAVE sifrelemesi istiyor. Bu yuzden `@discordjs/voice` 0.19 veya uzeri ve `@snazzah/davey` gerekli. Bunlar olmadan baglanti `Hello` sonrasi kapanir.
 - `PORT` degiskeni Render tarafindan atanir. Elle verme.

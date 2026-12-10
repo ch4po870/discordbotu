@@ -10,7 +10,6 @@ import {
   AudioPlayerStatus,
   VoiceConnectionStatus,
   StreamType,
-  entersState,
 } from '@discordjs/voice';
 
 // Kullanici ID yerine link yapistirirsa son sayi grubunu al.
@@ -47,6 +46,23 @@ const player = createAudioPlayer();
 let connection = null;
 let joining = false;
 let reconnectTimer = null;
+let lastReadyAt = 0;
+let lastAttemptAt = 0;
+
+// 15 saniyede bir kontrol. 30 saniye boyunca hazir degilse yeniden katil.
+setInterval(() => {
+  if (connection && connection.state.status === VoiceConnectionStatus.Ready) return;
+  if (Date.now() - Math.max(lastAttemptAt, lastReadyAt) < 30000) return;
+  console.warn('[voice] denetim: baglanti hazir degil, yeniden katiliniyor');
+  try { connection?.destroy(); } catch {}
+  connection = null;
+  joining = false;
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  joinVoice();
+}, 15000);
 
 // Sessiz ses akisi. Baglanti canli kalsin diye surekli calar.
 function silentResource() {
@@ -84,6 +100,7 @@ function scheduleJoin(delayMs = 5000) {
 async function joinVoice() {
   if (joining) return;
   joining = true;
+  lastAttemptAt = Date.now();
 
   try {
     let guild = client.guilds.cache.get(GUILD_ID);
@@ -124,25 +141,19 @@ async function joinVoice() {
     connection.on(VoiceConnectionStatus.Ready, () => {
       console.log('[voice] kanala baglandi:', channel.name);
       joining = false;
+      lastReadyAt = Date.now();
       if (reconnectTimer) {
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
       }
     });
 
-    connection.on(VoiceConnectionStatus.Disconnected, async () => {
-      console.warn('[voice] baglanti koptu, geri baglaniliyor');
-      try {
-        await Promise.race([
-          entersState(connection, VoiceConnectionStatus.Signalling, 5000),
-          entersState(connection, VoiceConnectionStatus.Connecting, 5000),
-        ]);
-      } catch {
-        try { connection.destroy(); } catch {}
-        connection = null;
-        joining = false;
-        scheduleJoin(5000);
-      }
+    connection.on(VoiceConnectionStatus.Disconnected, () => {
+      console.warn('[voice] baglanti koptu, yeniden kurulacak');
+      try { connection?.destroy(); } catch {}
+      connection = null;
+      joining = false;
+      scheduleJoin(5000);
     });
 
     connection.on(VoiceConnectionStatus.Destroyed, () => {

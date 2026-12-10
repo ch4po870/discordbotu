@@ -31,6 +31,30 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`[http] health server on port ${PORT}`);
 });
 
+// Render ucretsiz planda servis 15 dakika bos kalirsa uyur. Bot kendi adresine
+// duzenli istek atar, boylece servis uyanik kalir. Render adresi kendisi verir.
+const KEEPALIVE_URL = String(process.env.KEEPALIVE_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+const KEEPALIVE_MS = Number(process.env.KEEPALIVE_MS) || 10 * 60 * 1000;
+
+async function keepAlive() {
+  if (!KEEPALIVE_URL) return;
+  const target = `${KEEPALIVE_URL}/health`;
+  try {
+    const res = await fetch(target, { signal: AbortSignal.timeout(30000) });
+    console.log(`[keepalive] ${res.status} ${target}`);
+  } catch (err) {
+    console.error('[keepalive] istek basarisiz:', err.message);
+  }
+}
+
+if (KEEPALIVE_URL) {
+  console.log(`[keepalive] hedef: ${KEEPALIVE_URL} | aralik: ${Math.round(KEEPALIVE_MS / 1000)} sn`);
+  setTimeout(keepAlive, 20000);
+  setInterval(keepAlive, KEEPALIVE_MS);
+} else {
+  console.log('[keepalive] adres yok. Render bunu kendisi verir (RENDER_EXTERNAL_URL).');
+}
+
 if (!DISCORD_TOKEN || !GUILD_ID || !VOICE_CHANNEL_ID) {
   console.error('[env] DISCORD_TOKEN, GUILD_ID ve VOICE_CHANNEL_ID gerekli');
   process.exit(1);

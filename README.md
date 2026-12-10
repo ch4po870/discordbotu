@@ -27,6 +27,16 @@ Yerel calisma bilgisayar acikken surer. Bilgisayari kapatinca bot durur. Bunun i
 3. `DISCORD_TOKEN`, `GUILD_ID`, `VOICE_CHANNEL_ID` degerlerini gir. Bunlari git'e koyma.
 4. Deploy bitince servis acilir ve bot sese girer.
 
+## Uyumayi engelleme (kodda hazir)
+
+Bot, Render'in verdigi `RENDER_EXTERNAL_URL` adresine 10 dakikada bir istek atar. Bu istek servisi uyanik tutar. Ek ayar gerekmez.
+
+- Adresi elle vermek istersen `KEEPALIVE_URL` degiskenini kullan.
+- Sadece kontrol icin: `KEEPALIVE_MS=300000` gibi bir deger araligi degistirir (varsayilan 600000 = 10 dakika).
+- Render ucretsiz plan ayda 750 saat verir. Tek servis 24/7 calisirsa bu siniri neredeyse doldurur. Ikinci bir ucretsiz servis ayni anda calisirsa ikisi de askiya alinir.
+- Ucretsiz planda Render ara sira servisi yeniden baslatir. Bot kendisi geri girer, birkac saniye surer.
+- Kesin 7/24 icin Starter plan gerekir. Orada uyku yok.
+
 ## 7/24 kalma
 
 - Ucretsiz planda servis 15 dakika istek almazsa uyur. Uyumamasi icin bir izleyici kullan: UptimeRobot veya cron-job.org ile servis adresine 10-14 dakikada bir istek at.
